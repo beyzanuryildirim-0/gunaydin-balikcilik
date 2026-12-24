@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Günaydın Balıkçılık - Online Sipariş</title>
+  <!-- Supabase Kütüphanesi -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background-color: #f0f4f8;
+      color: #1e293b;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      text-align: center;
+      background: #0f4c81;
+      color: white;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    .urun-karti, .sepet-kutusu {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      margin-bottom: 15px;
+    }
+    .urun-baslik {
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+    .kategori {
+      font-size: 12px;
+      color: #0f4c81;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+    .secenekler {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    select, input, textarea {
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    button {
+      background: #0f4c81;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover { background: #0c3b66; }
+    .sil-btn { background: #dc2626; padding: 4px 8px; font-size: 12px; }
+    .siparis-btn { width: 100%; padding: 14px; font-size: 16px; background: #16a34a; margin-top: 10px; }
+    .siparis-btn:hover { background: #15803d; }
+    .form-grup { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .sepet-satir { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #e2e8f0; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🐟 Günaydın Balıkçılık</h1>
+    <p>Taze Pişmiş Balık & Paket Servis</p>
+  </header>
+
+  <!-- 1. MENÜ ALANI -->
+  <h2>Menü</h2>
+  <div id="menuListesi">Menü yükleniyor...</div>
+
+  <!-- 2. SEPET VE SİPARİŞ FORMU -->
+  <div class="sepet-kutusu">
+    <h2>Sepetim</h2>
+    <div id="sepetListesi">Sepetiniz boş.</div>
+    <h3 id="toplamTutar">Toplam: 0 TL</h3>
+
+    <div class="form-grup">
+      <input type="text" id="musteriAd" placeholder="Adınız Soyadınız">
+      <input type="tel" id="telefon" placeholder="Telefon Numaranız">
+      <textarea id="adres" rows="2" placeholder="Teslimat Adresiniz"></textarea>
+      <select id="odemeYontemi">
+        <option value="Kapıda Nakit">Kapıda Nakit</option>
+        <option value="Kredi Kartı">Kapıda Kredi Kartı</option>
+      </select>
+      <input type="text" id="servisNotu" placeholder="Genel not (örn: Az pişsin, zile basmayın)">
+    </div>
+
+    <button class="siparis-btn" onclick="siparisiGonder()">Siparişi Tamamla</button>
+  </div>
+
+  <script>
+    // --- BURAYI KENDİ SUPABASE BİLGİLERİNİZLE DEĞİŞTİRİN ---
+    const SUPABASE_URL = 'https://pzsvgierrlnyhvvblchu.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_PA1j9lsTWNhm2xlJBTuh6g_mOy5wreT';
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let sepet = [];
+
+    // 1. SUPABASE'DEN MENÜYÜ ÇEK
+    async function menuyuGetir() {
+      const { data, error } = await db
+        .from('urunler')
+        .select('*')
+        .eq('stokta_var', true)
+        .order('id', { ascending: true });
+
+      const alan = document.getElementById('menuListesi');
+      if (error) {
+        alan.innerHTML = 'Menü yüklenemedi: ' + error.message;
+        return;
+      }
+      if (!data || data.length === 0) {
+        alan.innerHTML = 'Henüz ürün eklenmemiş.';
+        return;
+      }
+
+      alan.innerHTML = '';
+      data.forEach(urun => {
+        // Pişirme seçeneklerini açılır liste yap
+        let pisirmeHtml = '';
+        if (urun.pisirme_secenekleri && urun.pisirme_secenekleri.length > 0) {
+          pisirmeHtml = `<select id="pisirme-${urun.id}">` +
+            urun.pisirme_secenekleri.map(p => `<option value="${p}">${p}</option>`).join('') +
+            `</select>`;
+        } else {
+          pisirmeHtml = `<input type="hidden" id="pisirme-${urun.id}" value="Standart">`;
+        }
+
+        const kart = document.createElement('div');
+        kart.className = 'urun-karti';
+        kart.innerHTML = `
+          <div class="kategori">${urun.kategori || 'Genel'}</div>
+          <div class="urun-baslik">
+            <span>${urun.ad}</span>
+            <span>${urun.fiyat} TL</span>
+          </div>
+          <div class="secenekler">
+            ${pisirmeHtml}
+            <select id="garnitur-${urun.id}">
+              <option value="Soğanlı - Yeşillikli">Soğanlı - Yeşillikli</option>
+              <option value="Soğansız">Soğansız</option>
+              <option value="Sade">Sade (Garnitürsüz)</option>
+            </select>
+            <input type="number" id="adet-${urun.id}" value="1" min="1" style="width: 55px;">
+            <button onclick="sepeteEkle(${urun.id}, '${urun.ad.replace(/'/g, "\\'")}', ${urun.fiyat})">Sepete Ekle</button>
+          </div>
+        `;
+        alan.appendChild(kart);
+      });
+    }
+
+    // 2. SEPETE ÜRÜN EKLE
+    function sepeteEkle(urunId, ad, fiyat) {
+      const pisirme = document.getElementById(`pisirme-${urunId}`).value;
+      const garnitur = document.getElementById(`garnitur-${urunId}`).value;
+      const adet = parseInt(document.getElementById(`adet-${urunId}`).value) || 1;
+
+      sepet.push({ urun_id: urunId, ad, fiyat, adet, pisirme, garnitur });
+      sepetiGoster();
+    }
+
+    // 3. SEPETİ EKRANDA GÖSTER
+    function sepetiGoster() {
+      const liste = document.getElementById('sepetListesi');
+      const toplamEl = document.getElementById('toplamTutar');
+
+      if (sepet.length === 0) {
+        liste.innerHTML = 'Sepetiniz boş.';
+        toplamEl.textContent = 'Toplam: 0 TL';
+        return;
+      }
+
+      let toplam = 0;
+      liste.innerHTML = '';
+      sepet.forEach((item, index) => {
+        const satirTutar = item.fiyat * item.adet;
+        toplam += satirTutar;
+        liste.innerHTML += `
+          <div class="sepet-satir">
+            <span><strong>${item.adet}x ${item.ad}</strong> (${item.pisirme} / ${item.garnitur}) - ${satirTutar} TL</span>
+            <button class="sil-btn" onclick="sepettenSil(${index})">Sil</button>
+          </div>
+        `;
+      });
+      toplamEl.textContent = `Toplam: ${toplam} TL`;
+    }
+
+    function sepettenSil(index) {
+      sepet.splice(index, 1);
+      sepetiGoster();
+    }
+
+    // 4. SİPARİŞİ SUPABASE'E KAYDET
+    async function siparisiGonder() {
+      if (sepet.length === 0) return alert('Lütfen önce sepete ürün ekleyin.');
+
+      const musteriAd = document.getElementById('musteriAd').value.trim();
+      const telefon = document.getElementById('telefon').value.trim();
+      const adres = document.getElementById('adres').value.trim();
+      const odemeYontemi = document.getElementById('odemeYontemi').value;
+      const siparis_Notu = document.getElementById('servisNotu').value.trim();
+
+      if (!musteriAd || !telefon || !adres) {
+        return alert('Lütfen ad, telefon ve adres bilgilerinizi doldurun.');
+      }
+
+      const toplamTutar = sepet.reduce((t, i) => t + (i.fiyat * i.adet), 0);
+
+      // Önce siparisler tablosuna ana kaydı ekle
+      const { data: yeniSiparis, error: siparisHata } = await db
+        .from('siparisler')
+        .insert([{
+          musteri_ad: musteriAd,
+          telefon: telefon,
+          adres: adres,
+          odeme_yontemi: odemeYontemi,
+          siparis_notu: siparis_Notu,
+          toplam_tutar: toplamTutar
+        }])
+        .select('id')
+        .single();
+
+      if (siparisHata) {
+        alert('Sipariş kaydedilirken hata oluştu: ' + siparisHata.message);
+        return;
+      }
+
+      // Sonra siparis_kalemleri tablosuna sepetteki ürünleri ekle
+      const kalemler = sepet.map(item => ({
+        siparis_id: yeniSiparis.id,
+        urun_id: item.urun_id,
+        adet: item.adet,
+        pisirme_tercihi: item.pisirme,
+        garnitur_secimi: item.garnitur,
+        o_anki_fiyat: item.fiyat
+      }));
+
+      const { error: kalemHata } = await db
+        .from('siparis_kalemleri')
+        .insert(kalemler);
+
+      if (kalemHata) {
+        alert('Sipariş alındı ama ürün detaylarında hata oldu: ' + kalemHata.message);
+        return;
+      }
+
+      alert('Siparişiniz başarıyla alındı! Afiyet olsun.');
+      sepet = [];
+      sepetiGoster();
+      document.getElementById('musteriAd').value = '';
+      document.getElementById('telefon').value = '';
+      document.getElementById('adres').value = '';
+      document.getElementById('servisNotu').value = '';
+    }
+
+    // Sayfa açılınca menüyü getir
+    menuyuGetir();
+  </script>
+</body>
+</html>

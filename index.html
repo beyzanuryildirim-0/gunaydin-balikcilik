@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Günaydın Balıkçılık - Taze Balık & Sipariş</title>
+  <!-- Supabase Kütüphanesi -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    /* Kategoriler Filtre Barı */
+    .category-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  max-width: 1200px;
+  margin: 1.5rem auto 0.5rem auto;
+  padding: 0 1rem;
+}
+
+    .cat-btn {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      padding: 0.5rem 1rem;
+      border-radius: 25px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .cat-btn:hover,
+    .cat-btn.active {
+      background: #0077b6;
+      color: white;
+      border-color: #0077b6;
+    }
+
+    /* Hakkımızda Bölümü */
+    .about-section {
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 2rem;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      border-left: 5px solid #0077b6;
+    }
+
+    .about-section h2 {
+      color: #03045e;
+      margin-bottom: 0.8rem;
+      font-size: 1.5rem;
+    }
+
+    .about-section p {
+      color: #374151;
+      line-height: 1.7;
+      font-size: 0.98rem;
+    }
+    :root {
+      --primary: #0077b6;
+      --secondary: #00b4d8;
+      --accent: #25D366;
+      --dark: #03045e;
+      --light: #f8f9fa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #f0f4f8;
+      color: #333;
+      padding-bottom: 80px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--dark), var(--primary));
+      color: white;
+      text-align: center;
+      padding: 2rem 1rem;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      opacity: 0.9;
+      font-size: 1.1rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 2rem;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Ürün Kartları */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .product-card {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .product-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.12);
+    }
+
+    .product-img {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      background-color: #e2e8f0;
+    }
+
+    .product-info {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+
+    .product-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 0.5rem;
+    }
+
+    .product-price {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: var(--primary);
+      margin-bottom: 1rem;
+    }
+
+    .add-btn {
+      margin-top: auto;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+
+    .add-btn:hover {
+      background: var(--dark);
+    }
+
+    /* Sepet & Müşteri Formu */
+    .cart-section {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      height: fit-content;
+      position: sticky;
+      top: 1rem;
+    }
+
+    .cart-section h2 {
+      font-size: 1.3rem;
+      color: var(--dark);
+      margin-bottom: 1rem;
+      border-bottom: 2px solid #f0f4f8;
+      padding-bottom: 0.5rem;
+    }
+
+    .cart-items {
+      max-height: 250px;
+      overflow-y: auto;
+      margin-bottom: 1rem;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0;
+      border-bottom: 1px dashed #eee;
+    }
+
+    .cart-item-info {
+      font-size: 0.95rem;
+    }
+
+    .cart-item-qty {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.2rem;
+    }
+
+    .qty-btn {
+      background: #e2e8f0;
+      border: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .cart-total {
+      font-size: 1.2rem;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      margin: 1rem 0;
+      padding-top: 0.5rem;
+      border-top: 2px solid var(--dark);
+    }
+
+    /* Form Girişleri */
+    .form-group {
+      margin-bottom: 0.8rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 0.3rem;
+      color: #555;
+    }
+
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      padding: 0.6rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+
+    .whatsapp-btn {
+      width: 100%;
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.8rem;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background 0.2s;
+    }
+
+    .whatsapp-btn:hover {
+      background: #1eb853;
+    }
+
+    .empty-cart-msg {
+      color: #888;
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    html {
+  scroll-behavior: smooth;
+}
+
+header {
+  position: relative;
+}
+
+.about-header-btn {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  text-decoration: none;
+  padding: 0.45rem 1rem;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  transition: background 0.2s;
+}
+
+.about-header-btn:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+.about-page-view {
+  max-width: 900px;
+  margin: 2.5rem auto;
+  padding: 0 1rem;
+}
+
+.about-card-full {
+  background: #ffffff;
+  padding: 2.2rem;
+  border-radius: 14px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+  border-left: 6px solid #0077b6;
+  line-height: 1.8;
+}
+
+.about-card-full h2 {
+  color: #023e8a;
+  margin-bottom: 1rem;
+  font-size: 1.7rem;
+}
+
+.about-card-full p {
+  color: #374151;
+  font-size: 1.02rem;
+  margin-bottom: 1rem;
+}
+
+.back-home-btn {
+  margin-top: 1rem;
+  background: #0077b6;
+  color: white;
+  border: none;
+  padding: 0.7rem 1.4rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.back-home-btn:hover {
+  background: #023e8a;
+}
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🐟 Günaydın Balıkçılık</h1>
+    <p>Günlük, Taze ve Hijyenik Balık Çeşitleri</p>
+    <button type="button" id="about-nav-btn" class="about-header-btn" onclick="toggleAboutPage()">Hakkımızda</button>
+  </header>
+ <div class="category-bar" id="category-bar">
+  <button class="cat-btn active" onclick="filterProducts('Tümü', this)">Tümü</button>
+  <button class="cat-btn" onclick="filterProducts('Taze Pişmiş Balık', this)">🐟 Taze Pişmiş Balık</button>
+  <button class="cat-btn" onclick="filterProducts('Tava & Ekmek', this)">🍳 Tava & Ekmek</button>
+  <button class="cat-btn" onclick="filterProducts('Köfte & Yan Ürün', this)">🍽️ Köfte & Yan Ürün</button>
+    </div>
+  <div class="container">
+
+    <!-- Ürün Listesi -->
+    <main class="products-grid" id="products-list">
+      <!-- JavaScript ile doldurulacak -->
+    </main>
+
+    <!-- Sepet ve Sipariş Alanı -->
+    <aside class="cart-section">
+      <h2>Sipariş Özeti</h2>
+      <div id="cart-items" class="cart-items">
+        <p class="empty-cart-msg">Sepetiniz henüz boş.</p>
+      </div>
+
+      <div class="cart-total">
+        <span>Toplam:</span>
+        <span id="total-price">0 ₺</span>
+      </div>
+
+      <h2>Müşteri Bilgileri</h2>
+      <form id="checkout-form" onsubmit="siparisVeWhatsApp(event)">
+        <div class="form-group">
+          <label for="customer-name">Ad Soyad *</label>
+          <input type="text" id="customer-name" required placeholder="Ahmet Yılmaz">
+        </div>
+        <div class="form-group">
+          <label for="customer-phone">Telefon Numarası *</label>
+          <input type="tel" id="customer-phone" required placeholder="05XX XXX XX XX">
+        </div>
+        <div class="form-group">
+          <label for="customer-address">Teslimat Adresi *</label>
+          <textarea id="customer-address" rows="2" required placeholder="Mahalle, Sokak, No..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="payment-method">Ödeme Yöntemi</label>
+          <select id="payment-method">
+            <option value="Kapıda Nakit">Kapıda Nakit</option>
+            <option value="Kredi Kartı">Kapıda Kredi Kartı</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="customer-note">Not / Ayıklama Tercihi</label>
+          <input type="text" id="customer-note" placeholder="Örn: Ayıklansın, kılçıksız olsun...">
+        </div>
+
+        <button type="submit" id="submit-btn" class="whatsapp-btn">
+          📲 Siparişi Tamamla & WhatsApp
+        </button>
+      </form>
+    </aside>
+  </div>
+<section id="about-page-view" class="about-page-view" style="display: none;">
+  <div class="about-card-full">
+    <h2>Hakkımızda</h2>
+    <p>
+      <strong>Günaydın Balıkçılık</strong> olarak her gün taze ve özenle seçilmiş deniz ürünlerini sofralarınıza ulaştırıyoruz.
+    </p>
+    <p>
+       Karadeniz’den Sofranıza Uzanan Lezzet Hikayesi<br>
+            "Günaydın Balıkçılık" bir tutkunun ve güçlü bir aile bağının eseri. Biz, Karadeniz'in bereketli sularından
+            ve zengin mutfak kültüründen ilham alan, baba ve oğuldan oluşan bir aile işletmesiyiz.
+            Dükkanımız henüz yeni olmasına rağmen, sunduğumuz tazelik ve lezzet kalitesi sayesinde kısa sürede bölgenin
+            en çok talep gören balık adresi haline geldik. Bu yoğun ilgi, her gün taze ürün seçme ve sizlere en iyisini
+            sunma azmimizi daha da artırıyor.<br>
+            ⚓ Tazelik ve Lezzet Sözümüz:<br>
+            Karadenizli köklerimizden aldığımız disiplinle, tezgahımızı her sabah en taze mevsim balıkları ile
+            dolduruyoruz. Tıpkı denizden günlük taze levrek gibi, seçtiğimiz her balığın en yüksek kalitede ve diri
+            olmasını önemsiyoruz.
+            Balık ziyafetinizin yanı sıra, yöresel mirasımızı sofranıza taşımak için özel olarak hazırladığımız; ete
+            doygun, lezzeti dillere destan hakiki Akçaabat Köftesi'ni de sunuyoruz.
+            Dükkanımıza gelemeyenler için hızlı ve güvenilir paket servis seçeneğimizle, Karadeniz'in lezzetini ve
+            tazeliğini bir telefonla kapınıza kadar getiriyoruz. <br>
+            Günaydın Balıkçılık'a hoş geldiniz. Sofranıza lezzet, evinize bereket katmak için buradayız!
+    </p>
+    <button type="button" class="back-home-btn" onclick="toggleAboutPage()">← Ürünlere ve Siparişe Dön</button>
+  </div>
+</section>
+  <script>
+    // 🟢 WHATSAPP TELEFON NUMARASI
+    const PHONE_NUMBER = "905535708361";
+
+    // 🔵 SUPABASE BAĞLANTI BİLGİLERİ
+    const SUPABASE_URL = 'https://pzsvgierrlnyhvvblchu.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_PA1j9lsTWNhm2xlJBTuh6g_mOy5wreT';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Ürün Listesi
+   const products = [
+  { id: 1, name: "Hamsi Tava", price: 300, img: "foto/hamsi.jpeg", category: "Tava & Ekmek" },
+  { id: 2, name: "Hamsi (Kg)", price: 900, img: "foto/hamsi.jpeg", category: "Taze Pişmiş Balık" },
+  { id: 3, name: "Çupra", price: 500, img: "foto/cupra.jpeg", category: "Taze Pişmiş Balık" },
+  { id: 4, name: "Sardalya (Kg)", price: 900, img: "foto/sardalya.jpeg", category: "Taze Pişmiş Balık" },
+  { id: 5, name: "Sardalya Tava", price: 300, img: "foto/sardalya.jpeg", category: "Tava & Ekmek" },
+  { id: 6, name: "Palamut", price: 400, img: "foto/palamut.jpeg", category: "Taze Pişmiş Balık" },
+  { id: 7, name: "Uskumru", price: 400, img: "foto/uskumru.jpeg", category: "Taze Pişmiş Balık" },
+  { id: 8, name: "Balık Ekmek", price: 200, img: "foto/balik ekmek.jpeg", category: "Tava & Ekmek" },
+  { id: 9, name: "Köfte Ekmek", price: 200, img: "foto/kofteekmek.jpeg", category: "Tava & Ekmek" },
+  { id: 10, name: "Akçaabat Köfte", price: 400, img: "foto/akcaabatkofte.jpeg", category: "Köfte & Yan Ürün" },
+  { id: 11, name: "Kuru Fasülye", price: 200, img: "foto/kurufasulye.jpeg", category: "Köfte & Yan Ürün" },
+  { id: 12, name: "Pilav", price: 100, img: "foto/pılav.jpeg", category: "Köfte & Yan Ürün" },
+  { id: 13, name: "Çorba", price: 100, img: "foto/mercımekcorba.jpeg", category: "Köfte & Yan Ürün" }
+];
+
+    let cart = [];
+
+    // Ürünleri Ekrana Bastırıyoruz
+    function filterProducts(category, btnElement) {
+  // Aktif buton rengini güncelle
+  document.querySelectorAll('.cat-btn').forEach(btn => btn.classList.remove('active'));
+  if (btnElement) btnElement.classList.add('active');
+
+  const filtered = category === 'Tümü'
+    ? products
+    : products.filter(p => p.category === category);
+
+  renderProducts(filtered);
+}
+    function renderProducts(list = products) {
+  // içeride products.forEach(...) yazan yeri list.forEach(...) yap
+      const container = document.getElementById("products-list");
+      container.innerHTML = list.map(product => `
+        <div class="product-card">
+          <img src="${product.img}" alt="${product.name}" class="product-img">
+          <div class="product-info">
+            <div class="product-title">${product.name}</div>
+            <div class="product-price">${product.price} ₺</div>
+            <button class="add-btn" onclick="addToCart(${product.id})">Sepete Ekle</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Sepete Ekleme
+    function addToCart(productId) {
+      const existing = cart.find(item => item.id === productId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        const product = products.find(p => p.id === productId);
+        cart.push({ ...product, qty: 1 });
+      }
+      updateCartUI();
+    }
+
+    // Miktar Değiştir
+    function changeQty(productId, delta) {
+      const item = cart.find(i => i.id === productId);
+      if (item) {
+        item.qty += delta;
+        if (item.qty <= 0) {
+          cart = cart.filter(i => i.id !== productId);
+        }
+      }
+      updateCartUI();
+    }
+
+    // Sepet Görünümünü Güncelle
+    function updateCartUI() {
+      const container = document.getElementById("cart-items");
+      const totalEl = document.getElementById("total-price");
+
+      if (cart.length === 0) {
+        container.innerHTML = `<p class="empty-cart-msg">Sepetiniz henüz boş.</p>`;
+        totalEl.textContent = "0 ₺";
+        return;
+      }
+
+      container.innerHTML = cart.map(item => `
+        <div class="cart-item">
+          <div class="cart-item-info">
+            <strong>${item.name}</strong>
+            <div>${item.price} ₺ x ${item.qty}</div>
+          </div>
+          <div class="cart-item-qty">
+            <button type="button" class="qty-btn" onclick="changeQty(${item.id}, -1)">-</button>
+            <span>${item.qty}</span>
+            <button type="button" class="qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+      totalEl.textContent = `${total} ₺`;
+    }
+
+    // Önce Supabase'e Kaydet, Sonra WhatsApp'a Yönlendir
+    async function siparisVeWhatsApp(event) {
+      event.preventDefault();
+
+      if (cart.length === 0) {
+        alert("Lütfen önce sepete en az bir ürün ekleyin!");
+        return;
+      }
+
+      const name = document.getElementById("customer-name").value.trim();
+      const phone = document.getElementById("customer-phone").value.trim();
+      const address = document.getElementById("customer-address").value.trim();
+      const paymentMethod = document.getElementById("payment-method").value;
+      const note = document.getElementById("customer-note").value.trim();
+      const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+      const submitBtn = document.getElementById("submit-btn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "⏳ Sipariş Kaydediliyor...";
+
+      try {
+        // 1. Supabase: siparisler tablosuna kaydet
+        const { data: yeniSiparis, error: siparisHata } = await db
+          .from('siparisler')
+          .insert([{
+            musteri_ad: name,
+            telefon: phone,
+            adres: address,
+            odeme_yontemi: paymentMethod,
+            siparis_notu: note,
+            toplam_tutar: total
+          }])
+          .select('id')
+          .single();
+
+        if (siparisHata) {
+          throw new Error(siparisHata.message);
+        }
+
+        // 2. Supabase: siparis_kalemleri tablosuna ürünleri kaydet
+        const kalemler = cart.map(item => ({
+          siparis_id: yeniSiparis.id,
+          urun_adi: item.name,
+          adet: item.qty,
+          birim_fiyat: item.price
+        }));
+
+        const { error: kalemHata } = await db
+          .from('siparis_kalemleri')
+          .insert(kalemler);
+
+        if (kalemHata) {
+          console.warn("Kalemler kaydedilirken uyarı:", kalemHata.message);
+        }
+
+        // 3. WhatsApp Mesajını Oluştur ve Aç
+        let message = `🐟 *GÜNAYDIN BALIKÇILIK - YENİ SİPARİŞ (#${yeniSiparis.id})*\n\n`;
+        message += `👤 *Müşteri:* ${name}\n`;
+        message += `📞 *Telefon:* ${phone}\n`;
+        message += `📍 *Adres:* ${address}\n`;
+        message += `💳 *Ödeme:* ${paymentMethod}\n`;
+        if (note) message += `📝 *Not:* ${note}\n`;
+        message += `\n🛒 *SİPARİŞ DETAYI:*\n`;
+
+        cart.forEach(item => {
+          const itemTotal = item.price * item.qty;
+          message += `• ${item.name} (${item.qty} adet/kg) - ${itemTotal} ₺\n`;
+        });
+
+        message += `\n💰 *TOPLAM TUTAR:* ${total} ₺`;
+
+        const encodedMessage = encodeURIComponent(message);
+        const whatsappURL = `https://wa.me/${PHONE_NUMBER}?text=${encodedMessage}`;
+
+        // Sepeti ve formu temizle
+        cart = [];
+        updateCartUI();
+        document.getElementById("checkout-form").reset();
+
+       
+       window.location.href = whatsappURL;
+
+      } catch (err) {
+        alert("Sipariş kaydedilirken hata oluştu: " + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "📲 Siparişi Tamamla & WhatsApp";
+      }
+    }
+
+    // Sayfa Yüklendiğinde Ürünleri Oluştur
+    renderProducts();
+    let isAboutOpen = false;
+
+function toggleAboutPage() {
+  isAboutOpen = !isAboutOpen;
+
+  const categoryBar = document.getElementById('category-bar');
+  const container = document.querySelector('.container');
+  const aboutView = document.getElementById('about-page-view');
+  const navBtn = document.getElementById('about-nav-btn');
+
+  if (isAboutOpen) {
+    if (categoryBar) categoryBar.style.display = 'none';
+    if (container) container.style.display = 'none';
+    aboutView.style.display = 'block';
+    navBtn.textContent = '← Ana Sayfa';
+    window.scrollTo(0, 0);
+  } else {
+    if (categoryBar) categoryBar.style.display = 'flex';
+    if (container) container.style.display = ''; // CSS'teki orijinal grid/flex düzenine döner
+    aboutView.style.display = 'none';
+    navBtn.textContent = 'Hakkımızda';
+    window.scrollTo(0, 0);
+  }
+}
+  </script>
+</body>
+</html>
