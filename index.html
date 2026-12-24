@@ -376,6 +376,7 @@ header {
   <button class="cat-btn" onclick="filterProducts('Taze Pişmiş Balık', this)">🐟 Taze Pişmiş Balık</button>
   <button class="cat-btn" onclick="filterProducts('Tava & Ekmek', this)">🍳 Tava & Ekmek</button>
   <button class="cat-btn" onclick="filterProducts('Köfte & Yan Ürün', this)">🍽️ Köfte & Yan Ürün</button>
+  <button class="cat-btn" onclick="filterProducts('İçecekler', this)">İçecekler</button>
     </div>
   <div class="container">
 
@@ -449,8 +450,13 @@ header {
             doygun, lezzeti dillere destan hakiki Akçaabat Köftesi'ni de sunuyoruz.
             Dükkanımıza gelemeyenler için hızlı ve güvenilir paket servis seçeneğimizle, Karadeniz'in lezzetini ve
             tazeliğini bir telefonla kapınıza kadar getiriyoruz. <br>
-            Günaydın Balıkçılık'a hoş geldiniz. Sofranıza lezzet, evinize bereket katmak için buradayız!
-    </p>
+            Günaydın Balıkçılık'a hoş geldiniz. Sofranıza lezzet, evinize bereket katmak için buradayız!<br>
+
+            ADRES:<br> Değirmenönü, Şehitler Cd. No:3, Yıldırım /BURSA <br>
+            
+  Bize <strong>0553 570 83 61</strong> numaralı telefondan ulaşabilir veya dükkanımıza uğrayabilirsiniz.<br>
+  <strong>Haftanın her günü 11:00 – 00:00</strong> saatleri arasında hizmetinizdeyiz.
+ </p>
     <button type="button" class="back-home-btn" onclick="toggleAboutPage()">← Ürünlere ve Siparişe Dön</button>
   </div>
 </section>
@@ -477,8 +483,14 @@ const SUPABASE_ANON_KEY = 'sb_publishable_PA1j9lsTWNhm2xlJBTuh6g_mOy5wreT';
   { id: 10, name: "Akçaabat Köfte", price: 400, img: "foto/akcaabatkofte.jpeg", category: "Köfte & Yan Ürün" },
   { id: 11, name: "Kuru Fasülye", price: 200, img: "foto/kurufasulye.jpeg", category: "Köfte & Yan Ürün" },
   { id: 12, name: "Pilav", price: 100, img: "foto/pılav.jpeg", category: "Köfte & Yan Ürün" },
-  { id: 13, name: "Çorba", price: 100, img: "foto/mercımekcorba.jpeg", category: "Köfte & Yan Ürün" }
+  { id: 13, name: "Çorba", price: 100, img: "foto/mercımekcorba.jpeg", category: "Köfte & Yan Ürün" },
+  { id: 14, name: "Ayran", price: 50, img: "", category: "İçecekler" },
+  { id: 15, name: "Kola", price: 50, img: "", category: "İçecekler" },
+  { id: 16, name: "Su", price: 20, img: "", category: "İçecekler" },
+  { id: 17, name: "Fanta", price: 50, img: "", category: "İçecekler" },
+  { id: 18, name: "Gazoz", price: 50, img: "", category: "İçecekler" }
 ];
+
 
     let cart = [];
 
@@ -499,7 +511,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_PA1j9lsTWNhm2xlJBTuh6g_mOy5wreT';
       const container = document.getElementById("products-list");
       container.innerHTML = list.map(product => `
         <div class="product-card">
-          <img src="${product.img}" alt="${product.name}" class="product-img">
+         ${product.img ? `<img src="${product.img}" alt="${product.name}" class="product-img">` : `<div class="product-img" style="display:flex;align-items:center;justify-content:center;font-size:42px;">🥤</div>`}
           <div class="product-info">
             <div class="product-title">${product.name}</div>
             <div class="product-price">${product.price} ₺</div>
